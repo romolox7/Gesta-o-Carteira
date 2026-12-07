@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "PortfolioProfile": {
+      "title": "PortfolioProfile",
+      "description": "Configuração, cotação de referência e níveis de proteção/exposição da carteira do usuário.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "exchange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "btcSpotPrice": {
+          "type": "number"
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "setupCompleted": {
+          "type": "boolean"
+        },
+        "protectedUsd": {
+          "type": "number"
+        },
+        "longUsd": {
+          "type": "number"
+        },
+        "exposureUpdatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "usdBrlRate": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioName",
+        "exchange",
+        "btcSpotPrice",
+        "startedAt",
+        "setupCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InverseTradeDoc": {
+      "title": "InverseTradeDoc",
+      "description": "Operação fechada de contrato derivativo inverso de Bitcoin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "openedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "closedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "contract": {
+          "type": "string",
+          "enum": ["BTCUSD Perpétuo", "BTCUSD Trimestral", "BTCUSD Semestral"],
+          "maxLength": 32
+        },
+        "exchange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "side": {
+          "type": "string",
+          "enum": ["LONG", "SHORT"]
+        },
+        "contractsUsd": {
+          "type": "number"
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "leverage": {
+          "type": "number"
+        },
+        "feeBtc": {
+          "type": "number"
+        },
+        "fundingBtc": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "openedAt",
+        "closedAt",
+        "contract",
+        "exchange",
+        "side",
+        "contractsUsd",
+        "entryPrice",
+        "exitPrice",
+        "leverage",
+        "feeBtc",
+        "fundingBtc",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CapitalFlowDoc": {
+      "title": "CapitalFlowDoc",
+      "description": "Movimentação de aporte ou saque de colateral em BTC.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "type": {
+          "type": "string",
+          "enum": ["DEPOSIT", "WITHDRAWAL"]
+        },
+        "amountBtc": {
+          "type": "number"
+        },
+        "btcPriceAtFlow": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "type",
+        "amountBtc",
+        "btcPriceAtFlow",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailySnapshotDoc": {
+      "title": "DailySnapshotDoc",
+      "description": "Fechamento diário de saldo ou histórico consolidado em BTC e USD.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "pnlBtc": {
+          "type": "number"
+        },
+        "btcPrice": {
+          "type": "number"
+        },
+        "resultingBalanceBtc": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["DAILY_UPDATE", "INITIAL_HISTORY"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "pnlBtc",
+        "btcPrice",
+        "resultingBalanceBtc",
+        "source",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/portfolio/{profileId}": {
+      "schema": { "$ref": "#/entities/PortfolioProfile" },
+      "description": "Perfil, cotação de referência e parâmetros de proteção/exposição da carteira do usuário."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/InverseTradeDoc" },
+      "description": "Operações fechadas em contratos derivativos inversos do usuário."
+    },
+    "/users/{userId}/flows/{flowId}": {
+      "schema": { "$ref": "#/entities/CapitalFlowDoc" },
+      "description": "Aportes e saques de colateral em Bitcoin do usuário."
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/DailySnapshotDoc" },
+      "description": "Atualizações diárias de saldo e registros históricos mensais."
+    }
+  }
+}

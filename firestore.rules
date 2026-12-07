@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidPortfolioProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'portfolioName', 'exchange', 'btcSpotPrice', 'startedAt', 'setupCompleted', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'portfolioName', 'exchange', 'btcSpotPrice', 'startedAt', 'setupCompleted',
+          'protectedUsd', 'longUsd', 'exposureUpdatedAt', 'usdBrlRate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.portfolioName is string && data.portfolioName.size() >= 1 && data.portfolioName.size() <= 80
+        && data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 40
+        && data.btcSpotPrice is number && data.btcSpotPrice > 0 && data.btcSpotPrice <= 100000000
+        && data.startedAt is string && data.startedAt.size() >= 8 && data.startedAt.size() <= 32
+        && data.setupCompleted is bool
+        && (!('protectedUsd' in data) || (data.protectedUsd is number && data.protectedUsd >= 0 && data.protectedUsd <= 1000000000))
+        && (!('longUsd' in data) || (data.longUsd is number && data.longUsd >= 0 && data.longUsd <= 1000000000))
+        && (!('exposureUpdatedAt' in data) || (data.exposureUpdatedAt is string && data.exposureUpdatedAt.size() <= 40))
+        && (!('usdBrlRate' in data) || (data.usdBrlRate is number && data.usdBrlRate > 0 && data.usdBrlRate <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInverseTrade(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'openedAt', 'closedAt', 'contract', 'exchange', 'side',
+          'contractsUsd', 'entryPrice', 'exitPrice', 'leverage', 'feeBtc', 'fundingBtc',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'openedAt', 'closedAt', 'contract', 'exchange', 'side',
+          'contractsUsd', 'entryPrice', 'exitPrice', 'leverage', 'feeBtc', 'fundingBtc',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.openedAt is string && data.openedAt.size() >= 10 && data.openedAt.size() <= 32
+        && data.closedAt is string && data.closedAt.size() >= 10 && data.closedAt.size() <= 32
+        && data.contract is string && data.contract.size() <= 32
+        && data.contract in ['BTCUSD Perpétuo', 'BTCUSD Trimestral', 'BTCUSD Semestral']
+        && data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 40
+        && data.side is string && data.side in ['LONG', 'SHORT']
+        && data.contractsUsd is number && data.contractsUsd > 0 && data.contractsUsd <= 1000000000
+        && data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 100000000
+        && data.exitPrice is number && data.exitPrice > 0 && data.exitPrice <= 100000000
+        && data.leverage is number && data.leverage >= 1 && data.leverage <= 125
+        && data.feeBtc is number && data.feeBtc >= 0 && data.feeBtc <= 10000
+        && data.fundingBtc is number && data.fundingBtc >= -10000 && data.fundingBtc <= 10000
+        && data.notes is string && data.notes.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCapitalFlow(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'type', 'amountBtc', 'btcPriceAtFlow', 'description', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'type', 'amountBtc', 'btcPriceAtFlow', 'description', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 32
+        && data.type is string && data.type in ['DEPOSIT', 'WITHDRAWAL']
+        && data.amountBtc is number && data.amountBtc > 0 && data.amountBtc <= 1000000
+        && data.btcPriceAtFlow is number && data.btcPriceAtFlow > 0 && data.btcPriceAtFlow <= 100000000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 140
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailySnapshot(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'pnlBtc', 'btcPrice', 'resultingBalanceBtc', 'source', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'pnlBtc', 'btcPrice', 'resultingBalanceBtc', 'source', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 32
+        && data.pnlBtc is number && data.pnlBtc >= -1000000 && data.pnlBtc <= 1000000
+        && data.btcPrice is number && data.btcPrice > 0 && data.btcPrice <= 100000000
+        && data.resultingBalanceBtc is number && data.resultingBalanceBtc >= 0 && data.resultingBalanceBtc <= 1000000
+        && data.source is string && data.source in ['DAILY_UPDATE', 'INITIAL_HISTORY']
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. User Portfolio Collections
+    match /users/{userId}/portfolio/{profileId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId)
+        && isValidPortfolioProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId)
+        && isValidPortfolioProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'portfolioName', 'exchange', 'btcSpotPrice', 'startedAt', 'setupCompleted',
+          'protectedUsd', 'longUsd', 'exposureUpdatedAt', 'usdBrlRate', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/trades/{tradeId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tradeId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tradeId)
+        && isValidInverseTrade(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tradeId)
+        && isValidInverseTrade(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'openedAt', 'closedAt', 'contract', 'exchange', 'side', 'contractsUsd',
+          'entryPrice', 'exitPrice', 'leverage', 'feeBtc', 'fundingBtc', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(tradeId);
+    }
+
+    match /users/{userId}/flows/{flowId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(flowId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(flowId)
+        && isValidCapitalFlow(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(flowId)
+        && isValidCapitalFlow(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'type', 'amountBtc', 'btcPriceAtFlow', 'description', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(flowId);
+    }
+
+    match /users/{userId}/snapshots/{snapshotId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId)
+        && isValidDailySnapshot(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId)
+        && isValidDailySnapshot(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'pnlBtc', 'btcPrice', 'resultingBalanceBtc', 'source', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId);
+    }
+  }
+}
